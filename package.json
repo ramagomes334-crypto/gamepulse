@@ -1,0 +1,10 @@
+{
+  "name": "gamepulse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GamePulse — ad-free game launcher, live session HUD, hardware test kit & reflex trainer",
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "appId": "com.gamepulse.launcher",
+  "appName": "GamePulse",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0b0f19"
+  }
+}

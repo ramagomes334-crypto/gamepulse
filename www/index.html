@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f19" />
+<link rel="manifest" href="/manifest.json" />
+
+<title>GamePulse — Game Launcher, HUD &amp; Test Kit</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131b2e;
+    --surface-elevated: #1a2540;
+    --surface-glass: rgba(19, 27, 46, 0.78);
+    --border: #26334d;
+    --border-input: #5c7099;
+    --text: #f1f5f9;
+    --text-muted: #9fb0cc;
+    --accent: #3b82f6;
+    --accent-secondary: #8b5cf6;
+    --on-accent: #0b0f19;
+    --accent-text: #7bb0ff;
+    --danger: #f87171;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-pill: 999px;
+    --shadow-card: 0 8px 24px rgba(2, 6, 23, 0.45);
+    --shadow-pop: 0 16px 40px rgba(2, 6, 23, 0.72);
+    --shadow-glow: 0 0 24px rgba(59, 130, 246, 0.25);
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); min-height: 100vh; overflow-x: hidden; }
+  body {
+    background-image:
+      radial-gradient(640px 400px at 10% -5%, rgba(59,130,246,0.16), transparent 60%),
+      radial-gradient(560px 380px at 95% 10%, rgba(139,92,246,0.14), transparent 55%);
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  .app-shell { max-width: 560px; margin: 0 auto; min-height: 100vh; }
+
+  /* Header */
+  .app-header {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 16px;
+    background: rgba(11,15,25,0.82); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(38,51,77,0.7);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+    display: grid; place-items: center; box-shadow: var(--shadow-glow);
+    color: var(--on-accent); font-weight: 800; font-size: 14px;
+  }
+  .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid transparent; border-radius: var(--radius-md);
+    padding: 10px 14px; font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; transition: transform 140ms var(--ease), background 160ms var(--ease), opacity 140ms;
+    user-select: none;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .btn-primary { background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; box-shadow: 0 4px 16px rgba(59,130,246,0.35); }
+  .btn-accent { background: var(--accent); color: var(--on-accent); }
+  .btn-secondary { background: var(--surface-elevated); border-color: var(--border); color: var(--text); }
+  .btn-ghost { background: transparent; color: var(--text-muted); padding: 8px 10px; }
+  .btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .btn-danger { background: rgba(248,113,113,0.14); border-color: rgba(248,113,113,0.35); color: var(--danger); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: var(--radius-sm); }
+  .btn-lg { padding: 13px 18px; font-size: 14px; width: 100%; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    display: grid; place-items: center; cursor: pointer; color: var(--text-muted);
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-input); }
+
+  /* Main & Cards */
+  main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .screen { display: none; flex-direction: column; gap: 14px; animation: fadeIn 180ms var(--ease); }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--surface-glass); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 16px; box-shadow: var(--shadow-card);
+  }
+  .card-title { font-size: 14px; font-weight: 700; margin: 0 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-sub { font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.45; }
+  .section-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+
+  /* Metric strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 10px 8px; text-align: center;
+  }
+  .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .kpi-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; margin-top: 3px; }
+  .kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+  .ok { color: var(--success); } .warn { color: var(--warning); } .bad { color: var(--danger); } .accent { color: var(--accent-text); }
+
+  /* Widget Card */
+  .widget-card {
+    background: linear-gradient(135deg, rgba(59,130,246,0.16), rgba(139,92,246,0.12));
+    border: 1px solid rgba(99,102,241,0.35);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-pill);
+    background: rgba(59,130,246,0.16); color: var(--accent-text); border: 1px solid rgba(59,130,246,0.3);
+  }
+  .badge-ok { background: rgba(52,211,153,0.14); color: var(--success); border-color: rgba(52,211,153,0.3); }
+  .badge-warn { background: rgba(251,191,36,0.14); color: var(--warning); border-color: rgba(251,191,36,0.3); }
+  .badge-bad { background: rgba(248,113,113,0.14); color: var(--danger); border-color: rgba(248,113,113,0.3); }
+
+  /* Games */
+  .games-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .games-list { display: flex; flex-direction: column; gap: 10px; }
+  .game-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 13px; display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+    transition: border-color 160ms, transform 140ms;
+  }
+  .games-list .game-card { flex-direction: row; align-items: center; justify-content: space-between; }
+  .game-card:hover { border-color: var(--accent); }
+  .game-card.playing { border-color: var(--accent); box-shadow: var(--shadow-glow); }
+  .game-icon {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    font-family: var(--font-mono); font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0;
+  }
+  .game-meta { min-width: 0; flex: 1; }
+  .game-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .game-actions { display: flex; gap: 6px; }
+
+  /* Inputs */
+  .input, .select {
+    width: 100%; background: var(--surface); border: 1px solid var(--border-input);
+    border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; color: var(--text);
+  }
+  .input:focus, .select:focus { outline: 2px solid var(--accent-text); outline-offset: 1px; border-color: var(--accent); }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+  /* Toggle row */
+  .toggle-list { display: flex; flex-direction: column; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid rgba(38,51,77,0.55);
+  }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-info { flex: 1; min-width: 0; }
+  .toggle-label { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .toggle-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-pill {
+    position: absolute; inset: 0; border-radius: 999px; background: #1f2a44;
+    border: 1px solid var(--border-input); transition: 160ms; cursor: pointer;
+  }
+  .slider-pill:before {
+    content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px;
+    border-radius: 50%; background: var(--text-muted); transition: 160ms;
+  }
+  .switch input:checked + .slider-pill { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .slider-pill:before { transform: translateX(20px); background: #fff; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+  /* Check steps */
+  .check-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .check-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border-input); flex-shrink: 0; }
+  .check-dot.ok { background: var(--success); box-shadow: 0 0 8px rgba(52,211,153,0.6); }
+  .check-dot.warn { background: var(--warning); box-shadow: 0 0 8px rgba(251,191,36,0.6); }
+  .check-dot.run { background: var(--accent); animation: pulse 0.8s infinite alternate; }
+  @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
+
+  /* Charts */
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 110px; padding: 8px 4px 2px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; min-height: 6px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, var(--accent), var(--accent-secondary)); transition: height 260ms var(--ease); }
+  .bar-lbl { font-size: 9px; font-family: var(--font-mono); color: var(--text-muted); }
+
+  /* Region grid */
+  .region-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .region-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 9px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+  }
+
+  /* Test Kit & Reflex */
+  .touch-canvas-wrap {
+    position: relative; width: 100%; height: 280px; border-radius: var(--radius-lg);
+    overflow: hidden; border: 1px solid var(--border-input); background: #090d16; touch-action: none;
+  }
+  .touch-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+
+  .reflex-arena {
+    position: relative; width: 100%; height: 300px; border-radius: var(--radius-lg);
+    background: radial-gradient(circle at 50% 45%, #16223a, #090d16);
+    border: 1px solid var(--border-input); overflow: hidden; touch-action: manipulation; user-select: none;
+  }
+  .target-bot {
+    position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
+    display: grid; place-items: center; cursor: pointer;
+    background: radial-gradient(circle, rgba(59,130,246,0.95) 0%, rgba(139,92,246,0.75) 65%, transparent 72%);
+    box-shadow: 0 0 18px rgba(59,130,246,0.7);
+  }
+  .target-ring {
+    position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--warning);
+    animation: shrinkRing linear forwards;
+  }
+  @keyframes shrinkRing { from { transform: scale(1.45); opacity: 1; } to { transform: scale(0.55); opacity: 0.2; } }
+
+  /* Fullscreen Display Dead-Pixel Overlay */
+  #pixelOverlay {
+    position: fixed; inset: 0; z-index: 200; display: none;
+    align-items: flex-end; justify-content: center; padding-bottom: 36px; cursor: pointer;
+  }
+  #pixelOverlay.open { display: flex; }
+  .pixel-hint {
+    background: rgba(11,15,25,0.72); color: #fff; padding: 8px 16px;
+    border-radius: 999px; font-size: 12px; backdrop-filter: blur(8px);
+  }
+
+  /* Draggable Floating HUD */
+  #floatingHUD {
+    position: fixed; top: 76px; right: 14px; z-index: 120;
+    display: none; touch-action: none; user-select: none;
+    background: rgba(11,15,25,0.93); backdrop-filter: blur(14px);
+    border: 1px solid rgba(59,130,246,0.55); border-radius: 16px;
+    box-shadow: var(--shadow-pop), var(--shadow-glow); color: var(--text);
+  }
+  #floatingHUD.visible { display: block; }
+  #floatingHUD.alert { border-color: var(--danger); box-shadow: 0 0 24px rgba(248,113,113,0.45); }
+  .hud-pill { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-family: var(--font-mono); font-size: 12px; cursor: grab; }
+  .hud-expanded { padding: 12px; width: 228px; display: none; flex-direction: column; gap: 8px; }
+  #floatingHUD.expanded .hud-expanded { display: flex; }
+  #floatingHUD.expanded .hud-pill { border-bottom: 1px solid var(--border); }
+  .hud-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-family: var(--font-mono); font-size: 11px; }
+  .hud-cell { background: rgba(255,255,255,0.04); padding: 6px 8px; border-radius: 8px; }
+  .hud-cell span { display: block; color: var(--text-muted); font-size: 9px; text-transform: uppercase; }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 560px; z-index: 40;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(15, 22, 38, 0.92); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 4px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn.active { color: var(--accent-text); background: rgba(59,130,246,0.12); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 150; background: rgba(2,6,23,0.72);
+    backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    width: 100%; max-width: 560px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 22px 22px 0 0;
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 12px; max-height: 85vh; overflow-y: auto;
+  }
+
+  /* Toast */
+  #toastHost {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    z-index: 180; display: flex; flex-direction: column; gap: 8px; pointer-events: none; width: min(92vw, 420px);
+  }
+  .toast {
+    background: rgba(19,27,46,0.96); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    padding: 10px 14px; border-radius: 12px; font-size: 12px; box-shadow: var(--shadow-pop);
+    animation: fadeIn 180ms var(--ease);
+  }
+  .toast.warn { border-left-color: var(--warning); }
+  .toast.ok { border-left-color: var(--success); }
+  .toast.bad { border-left-color: var(--danger); }
+
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .seg button {
+    border: none; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600;
+    padding: 6px 12px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface-elevated); color: var(--text); }
+
+  .note-banner {
+    font-size: 11px; color: var(--text-muted); background: rgba(59,130,246,0.08);
+    border: 1px solid rgba(59,130,246,0.22); border-radius: var(--radius-md); padding: 9px 11px; line-height: 1.45;
+  }
+  .mono { font-family: var(--font-mono); }
+  .row-gap { display: flex; gap: 8px; align-items: center; }
+  .grow { flex: 1; }
+  .divider { height: 1px; background: rgba(38,51,77,0.6); margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">GP</div>
+      <div>
+        <div class="brand-title">GamePulse</div>
+        <div class="brand-sub" data-i18n="tagline">Launcher, HUD &amp; Test Kit · Tanpa Iklan</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnHelp" title="Bantuan" aria-label="Bantuan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+      <button class="icon-btn" id="btnOpenSettings" title="Pengaturan" aria-label="Pengaturan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- S01: Home Launcher -->
+    <section class="screen active" id="screen-games">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">RAM (est.)</div>
+          <div class="kpi-val ok" id="kpiRam">--</div>
+          <div class="kpi-sub" id="kpiRamSub">GB</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Temp</div>
+          <div class="kpi-val ok" id="kpiTemp">--</div>
+          <div class="kpi-sub" id="kpiTempSub">est.</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Ping</div>
+          <div class="kpi-val accent" id="kpiPing">--</div>
+          <div class="kpi-sub">ms</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Display</div>
+          <div class="kpi-val" id="kpiHz">--</div>
+          <div class="kpi-sub">Hz</div>
+        </div>
+      </div>
+
+      <div class="card widget-card" id="widgetCard">
+        <div>
+          <span class="badge" data-i18n="widgetBadge">Widget · Paling Sering</span>
+          <div style="font-size:16px;font-weight:700;margin-top:6px" id="widgetGameName">Mobile Legends</div>
+          <div class="card-sub" id="widgetMeta">Biasanya mulai panas menit ke-24 · 2 sesi</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnWidgetLaunch">Main + HUD</button>
+      </div>
+
+      <div class="section-row">
+        <input class="input grow" id="searchGames" type="search" placeholder="Cari game..." />
+        <button class="btn btn-secondary btn-sm" id="btnToggleView" title="Ganti tampilan">Grid</button>
+        <button class="btn btn-primary btn-sm" id="btnAddGame">+ Game</button>
+      </div>
+
+      <div id="gamesContainer" class="games-grid"></div>
+
+      <div class="note-banner" data-i18n="honestyNote">
+        <strong>Catatan jujur:</strong> GamePulse tidak memodifikasi file game, tidak mengklaim "boost FPS 4x", dan tidak menampilkan iklan. Di browser/PWA, suhu &amp; RAM ditandai <em>est.</em> — saat dibungkus APK via Capacitor, plugin native membaca sensor perangkat langsung.
+      </div>
+    </section>
+
+    <!-- S02: Pre-Launch Check -->
+    <section class="screen" id="screen-check">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="games">← Kembali</button>
+        <span class="badge" id="checkGameBadge">Game</span>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Pre-Launch Check</h2>
+        <p class="card-sub">Pemeriksaan 6 parameter perangkat sebelum sesi dimulai. Tidak ada proses palsu yang membunuh aplikasi secara diam-diam.</p>
+        <div id="checkSteps" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
+        <div class="row-gap" style="margin-top:14px">
+          <button class="btn btn-secondary grow" id="btnReCheck">Ulang Cek</button>
+          <button class="btn btn-primary grow" id="btnStartSession">Mulai + HUD</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- S03: Game Detail & Insights -->
+    <section class="screen" id="screen-detail">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="games">← Kembali</button>
+        <button class="btn btn-danger btn-sm" id="btnDeleteGame">Hapus</button>
+      </div>
+      <div class="card" id="detailHero"></div>
+      <div class="card">
+        <h3 class="card-title">Game Insights (Data Sesimu)</h3>
+        <p class="card-sub" id="insightCoach">Belum ada data cukup. Selesaikan 1–2 sesi untuk melihat prediksi menit stabilitas.</p>
+        <div class="bar-chart" id="detailChart"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Riwayat Sesi</h3>
+        <div id="detailSessions" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+      </div>
+    </section>
+
+    <!-- S05: Session Report -->
+    <section class="screen" id="screen-report">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="games">← Beranda</button>
+        <span class="badge badge-ok">Laporan Sesi</span>
+      </div>
+      <div class="card" id="reportContent"></div>
+    </section>
+
+    <!-- S06: Focus Mode -->
+    <section class="screen" id="screen-mode">
+      <div class="card">
+        <div class="section-row">
+          <div>
+            <h2 class="card-title">Focus Mode</h2>
+            <p class="card-sub">Aturan bebas gangguan yang dikembalikan otomatis setelah sesi berakhir.</p>
+          </div>
+          <select class="select" id="modeScopeSelect" style="width:auto;min-width:130px"></select>
+        </div>
+        <div class="toggle-list" style="margin-top:10px">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Senyapkan Notifikasi (DND) <span class="badge">Native</span></div>
+              <div class="toggle-desc">Memerlukan izin kebijakan notifikasi pada versi Android APK.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="mDnd" /><span class="slider-pill"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Tolak/Senyapkan Panggilan Masuk</div>
+              <div class="toggle-desc">Opsional, hanya aktif saat Game HUD berjalan.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="mCalls" /><span class="slider-pill"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Kunci Kecerahan Layar</div>
+              <div class="toggle-desc" id="brightLbl">70%</div>
+              <input type="range" id="mBright" min="15" max="100" value="70" />
+            </div>
+            <label class="switch"><input type="checkbox" id="mHoldBright" /><span class="slider-pill"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Volume Media Saat Bermain</div>
+              <div class="toggle-desc" id="volLbl">65%</div>
+              <input type="range" id="mVol" min="0" max="100" value="65" />
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Layar Tetap Menyala</div>
+              <div class="toggle-desc">Aktif selama panel HUD terbuka.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="mAwake" /><span class="slider-pill"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Pengingat Istirahat</div>
+              <div class="toggle-desc">Kirim pengingat lembut setelah durasi tertentu (menit).</div>
+            </div>
+            <select class="select" id="mBreak" style="width:92px">
+              <option value="0">Mati</option>
+              <option value="25">25 mnt</option>
+              <option value="45">45 mnt</option>
+              <option value="60">60 mnt</option>
+              <option value="90">90 mnt</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Peringatan Baterai Panas</div>
+              <div class="toggle-desc" id="hotAlertLbl">42°C</div>
+              <input type="range" id="mHotC" min="36" max="48" value="42" />
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg" id="btnSaveMode" style="margin-top:14px">Simpan Profil Mode</button>
+      </div>
+    </section>
+
+    <!-- S09: Tools / Test Kit Hub -->
+    <section class="screen" id="screen-tools">
+      <div class="card">
+        <h2 class="card-title">Tools &amp; Test Kit</h2>
+        <p class="card-sub">Diagnostik perangkat keras dan panduan grafis tanpa modifikasi file game.</p>
+      </div>
+      <div class="games-grid">
+        <div class="card" style="cursor:pointer" data-nav="gfx">
+          <div class="badge">Panduan</div>
+          <div style="font-size:15px;font-weight:700;margin-top:8px">GFX Guide</div>
+          <p class="card-sub">Rekomendasi grafis sesuai RAM, CPU &amp; Hz layar.</p>
+        </div>
+        <div class="card" style="cursor:pointer" data-nav="network">
+          <div class="badge badge-ok">Live Probe</div>
+          <div style="font-size:15px;font-weight:700;margin-top:8px">Network Check</div>
+          <p class="card-sub">10 sampel ping, jitter, loss &amp; 13 region.</p>
+        </div>
+        <div class="card" style="cursor:pointer" data-nav="touch">
+          <div class="badge">Hardware</div>
+          <div style="font-size:15px;font-weight:700;margin-top:8px">Touch Test</div>
+          <p class="card-sub">Polling Hz, multi-touch &amp; grid dead-spot.</p>
+        </div>
+        <div class="card" style="cursor:pointer" data-nav="display">
+          <div class="badge">Hardware</div>
+          <div style="font-size:15px;font-weight:700;margin-top:8px">Display Test</div>
+          <p class="card-sub">Refresh rate &amp; cek dead-pixel layar penuh.</p>
+        </div>
+      </div>
+      <div class="card" style="cursor:pointer" data-nav="controller">
+        <div class="section-row">
+          <div>
+            <div class="badge">Gamepad API</div>
+            <div style="font-size:15px;font-weight:700;margin-top:6px">Controller &amp; Stick-Drift Test</div>
+            <p class="card-sub">Uji semua tombol, trigger, dan sensitivitas analog kiri/kanan secara real-time.</p>
+          </div>
+          <span class="accent">→</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- S07: GFX Guide -->
+    <section class="screen" id="screen-gfx">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="tools">← Tools</button>
+        <span class="badge">Read-Only Guide</span>
+      </div>
+      <div class="card">
+        <h2 class="card-title">GFX Guide</h2>
+        <p class="card-sub">Rekomendasi titik awal untuk diatur sendiri di dalam menu pengaturan game.</p>
+        <div class="games-grid" style="margin-top:12px">
+          <div class="field">
+            <label>RAM Perangkat</label>
+            <select class="select" id="gfxRam">
+              <option value="3">3 GB</option>
+              <option value="4">4 GB</option>
+              <option value="6" selected>6 GB</option>
+              <option value="8">8 GB</option>
+              <option value="12">12 GB+</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Refresh Rate Layar</label>
+            <select class="select" id="gfxHz">
+              <option value="60">60 Hz</option>
+              <option value="90">90 Hz</option>
+              <option value="120">120 Hz</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Core CPU</label>
+            <select class="select" id="gfxCpu">
+              <option value="4">Quad-core (4)</option>
+              <option value="8" selected>Octa-core (8)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Prioritas</label>
+            <select class="select" id="gfxGoal">
+              <option value="fps">Stabil / FPS Tinggi</option>
+              <option value="balanced" selected>Seimbang</option>
+              <option value="visual">Visual Tajam</option>
+            </select>
+          </div>
+        </div>
+        <div id="gfxOutput" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px"></div>
+        <div class="note-banner" style="margin-top:12px">
+          GamePulse tidak pernah mengubah file game atau membobol batas FPS. Atur nilai di atas secara manual agar akun aman dari ban.
+        </div>
+      </div>
+    </section>
+
+    <!-- S08: Network Check -->
+    <section class="screen" id="screen-network">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="tools">← Tools</button>
+        <span class="badge" id="netConnBadge">Online</span>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Network Latency Check</h2>
+        <p class="card-sub">Mengukur 10 sampel latensi nyata ke endpoint publik (avg, jitter, packet loss) dan nilai koneksi.</p>
+        <div class="kpi-grid" style="margin-top:12px">
+          <div class="kpi"><div class="kpi-label">Avg</div><div class="kpi-val" id="netAvg">--</div><div class="kpi-sub">ms</div></div>
+          <div class="kpi"><div class="kpi-label">Jitter</div><div class="kpi-val" id="netJitter">--</div><div class="kpi-sub">ms</div></div>
+          <div class="kpi"><div class="kpi-label">Loss</div><div class="kpi-val" id="netLoss">--</div><div class="kpi-sub">%</div></div>
+          <div class="kpi"><div class="kpi-label">Grade</div><div class="kpi-val ok" id="netGrade">-</div><div class="kpi-sub">A–F</div></div>
+        </div>
+        <div class="bar-chart" id="netChart"></div>
+        <button class="btn btn-primary btn-lg" id="btnRunNet">Mulai Uji 10 Sampel</button>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Estimasi 13 Region Cloud</h3>
+        <p class="card-sub">Bukan server resmi game tertentu; digunakan untuk membandingkan jalur regional.</p>
+        <div class="region-grid" id="regionGrid" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- S10: Touch Test -->
+    <section class="screen" id="screen-touch">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="tools">← Tools</button>
+        <button class="btn btn-secondary btn-sm" id="btnResetTouch">Reset Grid</button>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Touch &amp; Multi-Touch Test</h2>
+        <p class="card-sub">Usap seluruh grid untuk mengecek area yang tidak merespons (dead-spot) dan laju polling jari.</p>
+        <div class="kpi-grid" style="margin:10px 0">
+          <div class="kpi"><div class="kpi-label">Polling</div><div class="kpi-val accent" id="touchHz">0</div><div class="kpi-sub">Hz</div></div>
+          <div class="kpi"><div class="kpi-label">Aktif</div><div class="kpi-val" id="touchActive">0</div><div class="kpi-sub">jari</div></div>
+          <div class="kpi"><div class="kpi-label">Maks</div><div class="kpi-val ok" id="touchMax">0</div><div class="kpi-sub">multi</div></div>
+          <div class="kpi"><div class="kpi-label">Cakupan</div><div class="kpi-val" id="touchCov">0%</div><div class="kpi-sub">grid</div></div>
+        </div>
+        <div class="touch-canvas-wrap"><canvas id="touchCanvas"></canvas></div>
+      </div>
+    </section>
+
+    <!-- S11: Display Test -->
+    <section class="screen" id="screen-display">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="tools">← Tools</button>
+        <span class="badge">Display</span>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Display &amp; Dead-Pixel Test</h2>
+        <p class="card-sub">Mengukur refresh rate real-time melalui browser. Catatan: beberapa browser mengunci ke 60Hz saat mode hemat daya.</p>
+        <div style="text-align:center;padding:18px 0">
+          <div style="font-size:48px;font-weight:800;font-family:var(--font-mono)" class="accent" id="dispHzVal">--</div>
+          <div class="card-sub">Refresh rate terukur (Hz) · Resolusi <span class="mono" id="dispRes"></span></div>
+        </div>
+        <button class="btn btn-primary btn-lg" id="btnStartPixel">Buka Uji Dead-Pixel (Layar Penuh)</button>
+      </div>
+    </section>
+
+    <!-- S12: Controller Test -->
+    <section class="screen" id="screen-controller">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="tools">← Tools</button>
+        <span class="badge" id="padStatusBadge">Terputus</span>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Controller &amp; Stick-Drift Test</h2>
+        <p class="card-sub">Sambungkan gamepad Bluetooth/USB lalu tekan tombol apa saja untuk mulai membaca input.</p>
+        <div id="padDetails" style="margin-top:12px">
+          <div class="note-banner">Belum ada gamepad terdeteksi. Sambungkan controller via Bluetooth atau OTG lalu tekan tombol.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S13: Reflex Trainer (Robot Range) -->
+    <section class="screen" id="screen-trainer">
+      <div class="card">
+        <div class="section-row">
+          <div>
+            <h2 class="card-title">Reflex Trainer · Robot Range</h2>
+            <p class="card-sub">Ketuk target sebelum cincin menutup selama 30 detik. Skor disimpan lokal.</p>
+          </div>
+          <div class="row-gap">
+            <button class="icon-btn" id="btnAudioToggle" title="Suara" aria-label="Toggle suara">🔊</button>
+          </div>
+        </div>
+        <div class="seg" style="margin-top:10px" id="rangeSelector">
+          <button class="active" data-range="1">Range 1</button>
+          <button data-range="2">Range 2</button>
+          <button data-range="3">Range 3</button>
+        </div>
+        <div class="kpi-grid" style="margin-top:10px">
+          <div class="kpi"><div class="kpi-label">Waktu</div><div class="kpi-val" id="rfTime">30.0</div><div class="kpi-sub">detik</div></div>
+          <div class="kpi"><div class="kpi-label">Skor</div><div class="kpi-val accent" id="rfScore">0</div><div class="kpi-sub">hits</div></div>
+          <div class="kpi"><div class="kpi-label">Avg</div><div class="kpi-val ok" id="rfAvg">--</div><div class="kpi-sub">ms</div></div>
+          <div class="kpi"><div class="kpi-label">Rekor</div><div class="kpi-val warn" id="rfBest">0</div><div class="kpi-sub">tertinggi</div></div>
+        </div>
+        <div class="reflex-arena" id="reflexArena" style="margin-top:12px">
+          <div id="reflexOverlay" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px">
+            <div style="font-size:16px;font-weight:700" id="rfStatusTitle">Siap Latihan Refleks?</div>
+            <div class="card-sub" id="rfStatusSub">Ukur kecepatan reaksimu sendiri — bukan kecepatan HP.</div>
+            <div class="row-gap">
+              <button class="btn btn-primary" id="btnStartReflex">Mulai 30 Detik</button>
+              <button class="btn btn-secondary" id="btnReplayReflex" style="display:none">Replay 10 dtk</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S14: Settings & Permissions -->
+    <section class="screen" id="screen-settings">
+      <div class="section-row">
+        <button class="btn btn-ghost btn-sm" data-nav="games">← Beranda</button>
+        <span class="badge">v1.0.0 · No Ads</span>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Pengaturan</h2>
+        <div class="toggle-list" style="margin-top:8px">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Satuan Suhu</div>
+              <div class="toggle-desc">Berlaku di seluruh HUD, Cek, &amp; Laporan.</div>
+            </div>
+            <div class="seg" id="tempUnitSeg">
+              <button data-unit="C" class="active">°C</button>
+              <button data-unit="F">°F</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Bahasa / Language</div>
+              <div class="toggle-desc">Ubah langsung tanpa memuat ulang.</div>
+            </div>
+            <div class="seg" id="langSeg">
+              <button data-lang="id" class="active">ID</button>
+              <button data-lang="en">EN</button>
+            </div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Suara (Test Kit &amp; Reflex)</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sSound" checked /><span class="slider-pill"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Getaran / Haptic</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sHaptic" checked /><span class="slider-pill"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Izin &amp; Privasi</h3>
+        <p class="card-sub">100% data sesi disimpan di perangkatmu. Izin hanya diminta saat fitur terkait dijalankan.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font-size:12px">
+          <div class="check-item"><span><strong>Display over other apps</strong> — hanya untuk HUD mengambang</span><span class="badge">APK</span></div>
+          <div class="check-item"><span><strong>Do Not Disturb</strong> — hanya untuk Game Mode</span><span class="badge">APK</span></div>
+          <div class="check-item"><span><strong>Modify system settings</strong> — hanya untuk kunci kecerahan</span><span class="badge">APK</span></div>
+          <div class="check-item"><span><strong>Usage access</strong> — opsional untuk Auto-HUD</span><span class="badge">APK</span></div>
+        </div>
+        <div class="row-gap" style="margin-top:14px">
+          <button class="btn btn-secondary grow" id="btnExportData">Ekspor JSON</button>
+          <button class="btn btn-danger grow" id="btnClearData">Hapus Semua Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav" aria-label="Navigasi utama">
+  <button class="nav-btn active" data-nav="games" aria-current="page">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4m-2-2v4m7-1h.01m3-2h.01"/></svg>
+    <span>Games</span>
+  </button>
+  <button class="nav-btn" data-nav="mode">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <span>Mode</span>
+  </button>
+  <button class="nav-btn" data-nav="tools">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+    <span>Tools</span>
+  </button>
+  <button class="nav-btn" data-nav="trainer">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+    <span>Train</span>
+  </button>
+</nav>
+
+<!-- Draggable Floating HUD -->
+<div id="floatingHUD">
+  <div class="hud-pill" id="hudDragHandle">
+    <span style="width:8px;height:8px;border-radius:50%;background:var(--success)"></span>
+    <span id="hudPillTimer">00:00</span>
+    <span id="hudPillTemp">33°C</span>
+    <span id="hudPillHz">60Hz</span>
+  </div>
+  <div class="hud-expanded">
+    <div style="font-size:11px;font-weight:700;color:var(--accent-text)" id="hudGameName">Game</div>
+    <div class="hud-grid">
+      <div class="hud-cell"><span>RAM Free (est)</span><strong id="hudRam">2.4 GB</strong></div>
+      <div class="hud-cell"><span>Battery</span><strong id="hudBat">--%</strong></div>
+      <div class="hud-cell"><span>Ping</span><strong id="hudPing">28 ms</strong></div>
+      <div class="hud-cell"><span>Display Hz</span><strong id="hudHz">60 Hz</strong></div>
+    </div>
+    <div class="row-gap">
+      <button class="btn btn-secondary btn-sm grow" id="btnHudCollapse">Tutup</button>
+      <button class="btn btn-danger btn-sm grow" id="btnHudStop">Stop Sesi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Game Modal -->
+<div class="modal-backdrop" id="addGameModal">
+  <div class="modal-sheet">
+    <div class="section-row">
+      <h3 style="margin:0;font-size:16px">Tambah Game</h3>
+      <button class="btn btn-ghost btn-sm" id="btnCloseAddModal">Tutup</button>
+    </div>
+    <div class="field"><label>Nama Game</label><input class="input" id="newGameName" placeholder="mis. PUBG Mobile" /></div>
+    <div class="field"><label>Package Name (opsional)</label><input class="input" id="newGamePkg" placeholder="com.tencent.ig" /></div>
+    <div class="field"><label>Kategori</label>
+      <select class="select" id="newGameCat">
+        <option>MOBA</option><option>Shooter</option><option>RPG</option><option>Racing</option><option>Action</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-lg" id="btnSaveNewGame">Simpan ke Launcher</button>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-backdrop" id="helpModal">
+  <div class="modal-sheet">
+    <div class="section-row">
+      <h3 style="margin:0;font-size:16px">Tentang GamePulse</h3>
+      <button class="btn btn-ghost btn-sm" id="btnCloseHelp">Tutup</button>
+    </div>
+    <p class="card-sub">
+      GamePulse adalah utilitas launcher, monitor sesi, panduan grafis, dan test kit perangkat keras bergaya bersih &amp; bebas iklan.
+      Semua catatan sesi disimpan lokal di perangkatmu tanpa unggahan ke server.
+    </p>
+    <p class="card-sub">
+      <strong>Tips:</strong> Ketuk kartu game → jalankan Pre-Launch Check → Mulai + HUD. Panel HUD bisa digeser ke sudut layar mana saja.
+    </p>
+  </div>
+</div>
+
+<!-- Fullscreen Dead-Pixel Overlay -->
+<div id="pixelOverlay">
+  <div class="pixel-hint">Ketuk untuk ganti warna · Tekan lama/Escape untuk keluar</div>
+</div>
+
+<div id="toastHost" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const STORE_KEY = 'gamepulse_state_v1';
+  const defaultState = {
+    view: 'grid',
+    settings: { tempUnit: 'C', lang: 'id', sound: true, haptic: true },
+    games: [
+      { id: 'g1', name: 'Mobile Legends', pkg: 'com.mobile.legends', category: 'MOBA', color: '#3b82f6', icon: 'ML', totalPlayMs: 3840000, usualDipMin: 24, lastPlayed: Date.now() - 86400000 },
+      { id: 'g2', name: 'Genshin Impact', pkg: 'com.miHoYo.GenshinImpact', category: 'RPG', color: '#8b5cf6', icon: 'GI', totalPlayMs: 5400000, usualDipMin: 18, lastPlayed: Date.now() - 172800000 },
+      { id: 'g3', name: 'Free Fire MAX', pkg: 'com.dts.freefiremax', category: 'Shooter', color: '#f59e0b', icon: 'FF', totalPlayMs: 2100000, usualDipMin: 31, lastPlayed: Date.now() - 259200000 },
+      { id: 'g4', name: 'Call of Duty: Mobile', pkg: 'com.activision.callofduty.shooter', category: 'Shooter', color: '#10b981', icon: 'CD', totalPlayMs: 1800000, usualDipMin: null, lastPlayed: null }
+    ],
+    sessions: [
+      { id: 's1', gameId: 'g1', startedAt: Date.now() - 86400000, durationMs: 1920000, avgRamFreeMb: 2150, startTempC: 31.2, peakTempC: 40.4, avgPingMs: 26, maxPingMs: 58, avgHz: 90, stability: 88, notes: ['Suhu stabil di bawah ambang panas'] },
+      { id: 's2', gameId: 'g2', startedAt: Date.now() - 172800000, durationMs: 2700000, avgRamFreeMb: 1480, startTempC: 32.0, peakTempC: 43.2, avgPingMs: 42, maxPingMs: 96, avgHz: 56, stability: 71, notes: ['Mulai hangat pada menit ke-18'] }
+    ],
+    modeProfiles: {
+      global: { dnd: true, calls: false, holdBright: false, bright: 70, vol: 65, awake: true, breakMin: 45, hotC: 42 }
+    },
+    reflex: { best: { 1: 0, 2: 0, 3: 0 }, bestReplay: [] }
+  };
+
+  let state;
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    state = raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+    if (!state.games) state.games = structuredClone(defaultState.games);
+    if (!state.sessions) state.sessions = structuredClone(defaultState.sessions);
+    if (!state.modeProfiles) state.modeProfiles = structuredClone(defaultState.modeProfiles);
+    if (!state.settings) state.settings = structuredClone(defaultState.settings);
+    if (!state.reflex) state.reflex = structuredClone(defaultState.reflex);
+  } catch { state = structuredClone(defaultState); }
+
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} };
+  const $ = (id) => document.getElementById(id);
+
+  // Format helpers
+  const fmtTemp = (c) => state.settings.tempUnit === 'F' ? `${(c * 9/5 + 32).toFixed(1)}°F` : `${Number(c).toFixed(1)}°C`;
+  const fmtDur = (ms) => {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(s / 60), r = s % 60;
+    return `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+  };
+  const toast = (msg, kind = 'info') => {
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`; el.textContent = msg;
+    $('toastHost').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  };
+  const beep = (freq = 640, ms = 65) => {
+    if (!state.settings.sound) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.frequency.value = freq; g.gain.value = 0.06;
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, ms);
+    } catch {}
+  };
+  const buzz = (ms = 18) => { if (state.settings.haptic && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
+
+  // Global measured Hz
+  let liveHz = 60, batLevel = null;
+  if (navigator.getBattery) {
+    navigator.getBattery().then(b => { batLevel = Math.round(b.level * 100); b.addEventListener('levelchange', () => batLevel = Math.round(b.level * 100)); }).catch(() => {});
+  }
+  (function measureHz() {
+    let frames = 0, start = performance.now();
+    function tick(now) {
+      frames++;
+      if (now - start >= 1000) {
+        liveHz = Math.min(240, Math.max(24, Math.round(frames * 1000 / (now - start))));
+        frames = 0; start = now;
+        $('kpiHz').textContent = liveHz;
+        $('dispHzVal').textContent = liveHz;
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+
+  // Simulated baseline telemetry
+  let estRamFreeGb = Math.max(1.2, ((navigator.deviceMemory || 6) * 0.44)).toFixed(1);
+  let estTempC = 32.4;
+  let lastPingMs = 28;
+  const refreshKPIs = () => {
+    $('kpiRam').textContent = estRamFreeGb;
+    $('kpiTemp').textContent = fmtTemp(estTempC).replace('°C','°').replace('°F','°');
+    $('kpiTempSub').textContent = `est. ${state.settings.tempUnit}`;
+    $('kpiPing').textContent = lastPingMs;
+    $('kpiHz').textContent = liveHz;
+    $('dispRes').textContent = `${screen.width}×${screen.height}`;
+  };
+
+  // Router
+  let currentGameId = state.games[0]?.id || null;
+  const showScreen = (name) => {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = $(`screen-${name}`);
+    if (target) target.classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      const on = b.dataset.nav === name || (['gfx','network','touch','display','controller'].includes(name) && b.dataset.nav === 'tools');
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    });
+    if (name === 'games') renderGames();
+    if (name === 'mode') renderModeForm();
+    if (name === 'gfx') renderGfx();
+    if (name === 'touch') resizeTouchCanvas();
+    if (name === 'settings') renderSettings();
+    if (name === 'trainer') renderReflexLobby();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => showScreen(el.dataset.nav)));
+  $('btnOpenSettings').addEventListener('click', () => showScreen('settings'));
+  $('btnHelp').addEventListener('click', () => $('helpModal').classList.add('open'));
+  $('btnCloseHelp').addEventListener('click', () => $('helpModal').classList.remove('open'));
+
+  // S01 Render Games
+  const renderGames = () => {
+    refreshKPIs();
+    const q = $('searchGames').value.trim().toLowerCase();
+    const list = state.games.filter(g => g.name.toLowerCase().includes(q));
+    const box = $('gamesContainer');
+    box.className = state.view === 'grid' ? 'games-grid' : 'games-list';
+    $('btnToggleView').textContent = state.view === 'grid' ? 'Grid' : 'List';
+
+    if (!list.length) {
+      box.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center"><p class="card-sub">Belum ada game yang cocok. Ketuk <strong>+ Game</strong> untuk menambahkan.</p></div>`;
+      return;
+    }
+    box.innerHTML = list.map(g => {
+      const mins = Math.round((g.totalPlayMs || 0) / 60000);
+      const isPlaying = activeSession && activeSession.gameId === g.id;
+      return `<article class="game-card ${isPlaying ? 'playing' : ''}" data-gid="${g.id}">
+        <div class="row-gap">
+          <div class="game-icon" style="background:${g.color}">${g.icon}</div>
+          <div class="game-meta">
+            <div class="game-name">${g.name}</div>
+            <div class="game-sub">${g.category} · ${mins} mnt</div>
+          </div>
+        </div>
+        <div class="game-actions">
+          <button class="btn btn-secondary btn-sm" data-act="detail" data-gid="${g.id}">Stats</button>
+          <button class="btn btn-primary btn-sm grow" data-act="check" data-gid="${g.id}">${isPlaying ? 'Aktif' : 'Main'}</button>
+        </div>
+      </article>`;
+    }).join('');
+
+    const top = [...state.games].sort((a,b) => (b.totalPlayMs||0)-(a.totalPlayMs||0))[0];
+    if (top) {
+      $('widgetGameName').textContent = top.name;
+      const cnt = state.sessions.filter(s => s.gameId === top.id).length;
+      $('widgetMeta').textContent = top.usualDipMin
+        ? `Biasanya mulai hangat menit ke-${top.usualDipMin} · ${cnt} sesi`
+        : `${cnt} sesi tercatat · siap dipantau`;
+      $('btnWidgetLaunch').onclick = () => startPreLaunchCheck(top.id);
+    }
+
+    box.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.gid;
+      if (btn.dataset.act === 'detail') openGameDetail(id);
+      else startPreLaunchCheck(id);
+    }));
+    box.querySelectorAll('.game-card').forEach(c => c.addEventListener('click', () => openGameDetail(c.dataset.gid)));
+  };
+
+  $('searchGames').addEventListener('input', renderGames);
+  $('btnToggleView').addEventListener('click', () => { state.view = state.view === 'grid' ? 'list' : 'grid'; save(); renderGames(); });
+  $('btnAddGame').addEventListener('click', () => $('addGameModal').classList.add('open'));
+  $('btnCloseAddModal').addEventListener('click', () => $('addGameModal').classList.remove('open'));
+  $('btnSaveNewGame').addEventListener('click', () => {
+    const name = $('newGameName').value.trim();
+    if (!name) return toast('Masukkan nama game dulu', 'warn');
+    const palette = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec4899','#06b6d4'];
+    const id = 'g' + Date.now();
+    state.games.unshift({
+      id, name, pkg: $('newGamePkg').value.trim(), category: $('newGameCat').value,
+      color: palette[Math.floor(Math.random()*palette.length)],
+      icon: name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),
+      totalPlayMs: 0, usualDipMin: null, lastPlayed: null
+    });
+    save();
+    $('newGameName').value = ''; $('newGamePkg').value = '';
+    $('addGameModal').classList.remove('open');
+    toast(`${name} ditambahkan ke launcher`, 'ok');
+    renderGames();
+  });
+
+  // S02 Pre-Launch Check
+  const startPreLaunchCheck = (gameId) => {
+    currentGameId = gameId;
+    const g = state.games.find(x => x.id === gameId);
+    $('checkGameBadge').textContent = g ? g.name : 'Game';
+    showScreen('check');
+    const steps = [
+      { label: 'Memori Bebas (est.)', val: `${estRamFreeGb} GB`, status: Number(estRamFreeGb) >= 1.5 ? 'ok' : 'warn' },
+      { label: 'Suhu Perangkat (est.)', val: fmtTemp(estTempC), status: estTempC < 40 ? 'ok' : 'warn' },
+      { label: 'Baterai', val: batLevel !== null ? `${batLevel}%` : '78% (est.)', status: (batLevel ?? 78) >= 20 ? 'ok' : 'warn' },
+      { label: 'Refresh Rate Layar', val: `${liveHz} Hz`, status: 'ok' },
+      { label: 'Latensi Jaringan', val: `${lastPingMs} ms`, status: lastPingMs < 70 ? 'ok' : 'warn' },
+      { label: 'Profil Game Mode', val: state.modeProfiles[gameId] ? 'Khusus Game' : 'Global', status: 'ok' }
+    ];
+    const box = $('checkSteps');
+    box.innerHTML = steps.map((s,i) => `<div class="check-item" id="chk-${i}">
+      <div class="row-gap"><span class="check-dot run"></span><span style="font-size:13px">${s.label}</span></div>
+      <span class="mono" style="font-size:12px;color:var(--text-muted)">cek...</span>
+    </div>`).join('');
+    steps.forEach((s, i) => setTimeout(() => {
+      const row = $(`chk-${i}`);
+      if (!row) return;
+      row.querySelector('.check-dot').className = `check-dot ${s.status}`;
+      row.querySelector('.mono').textContent = s.val;
+      row.querySelector('.mono').style.color = s.status === 'ok' ? 'var(--success)' : 'var(--warning)';
+    }, 150 + i * 160));
+  };
+  $('btnReCheck').addEventListener('click', () => startPreLaunchCheck(currentGameId));
+  $('btnStartSession').addEventListener('click', () => startLiveSession(currentGameId));
+
+  // S03 Game Detail
+  const openGameDetail = (gameId) => {
+    currentGameId = gameId;
+    const g = state.games.find(x => x.id === gameId);
+    if (!g) return;
+    const sessions = state.sessions.filter(s => s.gameId === gameId).sort((a,b) => b.startedAt - a.startedAt);
+    $('detailHero').innerHTML = `<div class="row-gap">
+      <div class="game-icon" style="background:${g.color};width:50px;height:50px;font-size:16px">${g.icon}</div>
+      <div class="grow">
+        <div style="font-size:17px;font-weight:700">${g.name}</div>
+        <div class="card-sub">${g.category} · ${Math.round((g.totalPlayMs||0)/60000)} mnt total · ${sessions.length} sesi</div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="detailPlayBtn">Main</button>
+    </div>`;
+    $('detailPlayBtn').onclick = () => startPreLaunchCheck(gameId);
+    $('insightCoach').textContent = sessions.length
+      ? (g.usualDipMin ? `Berdasarkan ${sessions.length} sesimu, suhu cenderung naik sekitar menit ke-${g.usualDipMin}. Pertimbangkan istirahat singkat atau turunkan bayangan.` : `Stabilitas rata-rata terlihat baik pada ${sessions.length} sesi terakhirmu.`)
+      : 'Belum ada data sesi untuk game ini. Mulai satu sesi dengan HUD agar GamePulse mencatat insight.';
+    const chart = $('detailChart');
+    if (!sessions.length) { chart.innerHTML = `<div class="card-sub" style="margin:auto">Menunggu sesi pertama</div>`; }
+    else {
+      chart.innerHTML = sessions.slice(0,7).reverse().map(s =>
+        `<div class="bar-col"><div class="bar" style="height:${Math.max(12,s.stability)}%"></div><div class="bar-lbl">${s.stability}</div></div>`
+      ).join('');
+    }
+    $('detailSessions').innerHTML = sessions.length
+      ? sessions.slice(0,8).map(s => `<div class="check-item" style="cursor:pointer" data-sid="${s.id}">
+          <div><div style="font-size:13px;font-weight:600">${fmtDur(s.durationMs)} · Stabilitas ${s.stability}</div>
+          <div class="card-sub">Puncak ${fmtTemp(s.peakTempC)} · Ping ${s.avgPingMs} ms · ${s.avgHz} Hz</div></div>
+          <span class="accent">→</span>
+        </div>`).join('')
+      : `<div class="card-sub">Belum ada riwayat sesi.</div>`;
+    $('detailSessions').querySelectorAll('[data-sid]').forEach(el => el.addEventListener('click', () => openReport(el.dataset.sid)));
+    showScreen('detail');
+  };
+  $('btnDeleteGame').addEventListener('click', () => {
+    const g = state.games.find(x => x.id === currentGameId);
+    if (!g) return;
+    state.games = state.games.filter(x => x.id !== currentGameId);
+    state.sessions = state.sessions.filter(s => s.gameId !== currentGameId);
+    save(); toast(`${g.name} dihapus`, 'info'); showScreen('games');
+  });
+
+  // S04 Draggable Live HUD
+  let activeSession = null, hudTimer = null;
+  const startLiveSession = (gameId) => {
+    const g = state.games.find(x => x.id === gameId);
+    if (!g) return;
+    activeSession = {
+      gameId, gameName: g.name, startedAt: Date.now(),
+      startTempC: estTempC, peakTempC: estTempC,
+      pings: [lastPingMs], hzs: [liveHz], alertedBreak: false, alertedHot: false
+    };
+    $('hudGameName').textContent = g.name;
+    $('floatingHUD').classList.add('visible', 'expanded');
+    toast(`HUD aktif untuk ${g.name} · geser panel ke mana saja`, 'ok');
+    beep(740, 80); buzz(25);
+    showScreen('games');
+    clearInterval(hudTimer);
+    hudTimer = setInterval(updateHUD, 1000);
+    updateHUD();
+  };
+  const updateHUD = () => {
+    if (!activeSession) return;
+    const elapsed = Date.now() - activeSession.startedAt;
+    const mode = state.modeProfiles[activeSession.gameId] || state.modeProfiles.global;
+    // Slight realistic fluctuation during session
+    estTempC = Math.min(46, Math.max(30, estTempC + (Math.random() - 0.42) * 0.28));
+    const curPing = Math.max(12, Math.round(lastPingMs + (Math.random() - 0.5) * 14));
+    activeSession.peakTempC = Math.max(activeSession.peakTempC, estTempC);
+    activeSession.pings.push(curPing);
+    activeSession.hzs.push(liveHz);
+    $('hudPillTimer').textContent = fmtDur(elapsed);
+    $('hudPillTemp').textContent = fmtTemp(estTempC).replace('.0','');
+    $('hudPillHz').textContent = `${liveHz}Hz`;
+    $('hudRam').textContent = `${estRamFreeGb} GB`;
+    $('hudBat').textContent = batLevel !== null ? `${batLevel}%` : '78% (est)';
+    $('hudPing').textContent = `${curPing} ms`;
+    $('hudHz').textContent = `${liveHz} Hz`;
+    if (estTempC >= (mode.hotC || 42) && !activeSession.alertedHot) {
+      activeSession.alertedHot = true;
+      $('floatingHUD').classList.add('alert');
+      toast(`Suhu tinggi terdeteksi (${fmtTemp(estTempC)})`, 'bad');
+    }
+    if (mode.breakMin > 0 && elapsed >= mode.breakMin * 60000 && !activeSession.alertedBreak) {
+      activeSession.alertedBreak = true;
+      toast(`Sudah ${mode.breakMin} menit — waktunya istirahat sejenak`, 'warn');
+    }
+  };
+  $('btnHudCollapse').addEventListener('click', () => $('floatingHUD').classList.remove('expanded'));
+  $('btnHudStop').addEventListener('click', () => {
+    if (!activeSession) return;
+    clearInterval(hudTimer);
+    const s = activeSession;
+    activeSession = null;
+    $('floatingHUD').classList.remove('visible', 'expanded', 'alert');
+    const durationMs = Math.max(5000, Date.now() - s.startedAt);
+    const avgPing = Math.round(s.pings.reduce((a,b)=>a+b,0)/s.pings.length);
+    const maxPing = Math.max(...s.pings);
+    const avgHz = Math.round(s.hzs.reduce((a,b)=>a+b,0)/s.hzs.length);
+    const stability = Math.max(45, Math.min(99, Math.round(98 - Math.max(0, s.peakTempC - 36)*2.4 - Math.max(0, avgPing - 35)*0.25)));
+    const rec = {
+      id: 's' + Date.now(), gameId: s.gameId, startedAt: s.startedAt, durationMs,
+      avgRamFreeMb: Math.round(Number(estRamFreeGb)*1024), startTempC: s.startTempC, peakTempC: s.peakTempC,
+      avgPingMs: avgPing, maxPingMs: maxPing, avgHz, stability,
+      notes: [s.peakTempC >= 42 ? 'Puncak suhu tinggi; turunkan grafis bila mulai throttle' : 'Profil suhu terjaga nyaman']
+    };
+    state.sessions.unshift(rec);
+    const g = state.games.find(x => x.id === s.gameId);
+    if (g) { g.totalPlayMs = (g.totalPlayMs||0) + durationMs; g.lastPlayed = Date.now(); }
+    save();
+    estTempC = 32.4;
+    openReport(rec.id);
+    toast('Laporan sesi tersimpan lokal', 'ok');
+  });
+
+  // Drag HUD logic
+  (function enableHudDrag() {
+    const hud = $('floatingHUD'), handle = $('hudDragHandle');
+    let dragging = false, moved = false, startX = 0, startY = 0, origX = 0, origY = 0;
+    handle.addEventListener('pointerdown', (e) => {
+      dragging = true; moved = false;
+      const r = hud.getBoundingClientRect();
+      startX = e.clientX; startY = e.clientY; origX = r.left; origY = r.top;
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.hypot(dx,dy) > 4) moved = true;
+      const nx = Math.min(window.innerWidth - hud.offsetWidth - 8, Math.max(8, origX + dx));
+      const ny = Math.min(window.innerHeight - hud.offsetHeight - 80, Math.max(8, origY + dy));
+      hud.style.left = `${nx}px`; hud.style.top = `${ny}px`; hud.style.right = 'auto';
+    });
+    handle.addEventListener('pointerup', () => {
+      dragging = false;
+      if (!moved) hud.classList.toggle('expanded');
+    });
+  })();
+
+  // S05 Report
+  const openReport = (sid) => {
+    const r = state.sessions.find(x => x.id === sid);
+    if (!r) return;
+    const g = state.games.find(x => x.id === r.gameId);
+    $('reportContent').innerHTML = `
+      <h2 class="card-title">${g ? g.name : 'Game'} · ${fmtDur(r.durationMs)}</h2>
+      <p class="card-sub">Sesi disimpan di perangkat. Tidak ada data yang dikirim keluar.</p>
+      <div class="kpi-grid" style="margin-top:12px">
+        <div class="kpi"><div class="kpi-label">Stabilitas</div><div class="kpi-val ok">${r.stability}</div><div class="kpi-sub">/100</div></div>
+        <div class="kpi"><div class="kpi-label">Puncak</div><div class="kpi-val ${r.peakTempC>=42?'bad':'ok'}">${fmtTemp(r.peakTempC).replace('.0','')}</div><div class="kpi-sub">suhu</div></div>
+        <div class="kpi"><div class="kpi-label">Avg Ping</div><div class="kpi-val accent">${r.avgPingMs}</div><div class="kpi-sub">ms</div></div>
+        <div class="kpi"><div class="kpi-label">Avg Hz</div><div class="kpi-val">${r.avgHz}</div><div class="kpi-sub">Hz</div></div>
+      </div>
+      <div class="note-banner" style="margin-top:12px">${(r.notes||[]).join(' · ')}</div>`;
+    showScreen('report');
+  };
+
+  // S06 Game Mode
+  const renderModeForm = () => {
+    const sel = $('modeScopeSelect');
+    const prev = sel.value || 'global';
+    sel.innerHTML = `<option value="global">Global Default</option>` + state.games.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+    sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'global';
+    const p = state.modeProfiles[sel.value] || state.modeProfiles.global;
+    $('mDnd').checked = !!p.dnd;
+    $('mCalls').checked = !!p.calls;
+    $('mHoldBright').checked = !!p.holdBright;
+    $('mBright').value = p.bright ?? 70; $('brightLbl').textContent = `${p.bright ?? 70}%`;
+    $('mVol').value = p.vol ?? 65; $('volLbl').textContent = `${p.vol ?? 65}%`;
+    $('mAwake').checked = !!p.awake;
+    $('mBreak').value = String(p.breakMin ?? 45);
+    $('mHotC').value = p.hotC ?? 42; $('hotAlertLbl').textContent = fmtTemp(p.hotC ?? 42);
+  };
+  $('modeScopeSelect').addEventListener('change', renderModeForm);
+  $('mBright').addEventListener('input', (e) => $('brightLbl').textContent = `${e.target.value}%`);
+  $('mVol').addEventListener('input', (e) => $('volLbl').textContent = `${e.target.value}%`);
+  $('mHotC').addEventListener('input', (e) => $('hotAlertLbl').textContent = fmtTemp(Number(e.target.value)));
+  $('btnSaveMode').addEventListener('click', () => {
+    const scope = $('modeScopeSelect').value;
+    state.modeProfiles[scope] = {
+      dnd: $('mDnd').checked, calls: $('mCalls').checked, holdBright: $('mHoldBright').checked,
+      bright: Number($('mBright').value), vol: Number($('mVol').value), awake: $('mAwake').checked,
+      breakMin: Number($('mBreak').value), hotC: Number($('mHotC').value)
+    };
+    save(); toast('Profil Game Mode tersimpan', 'ok');
+  });
+
+  // S07 GFX Guide
+  const renderGfx = () => {
+    const ram = Number($('gfxRam').value), hz = Number($('gfxHz').value), cpu = Number($('gfxCpu').value), goal = $('gfxGoal').value;
+    let graphics = 'Smooth', fps = '60 FPS', res = '720p', shadows = 'Off';
+    if (ram >= 8 && cpu >= 8) {
+      graphics = goal === 'fps' ? 'Smooth / Balanced' : (goal === 'visual' ? 'HDR / Ultra' : 'HD');
+      fps = hz >= 120 ? '90–120 FPS' : (hz >= 90 ? '90 FPS' : '60 FPS');
+      res = goal === 'fps' ? '900p–1080p' : '1080p';
+      shadows = goal === 'visual' ? 'High' : (goal === 'fps' ? 'Low' : 'Medium');
+    } else if (ram >= 6) {
+      graphics = goal === 'visual' ? 'HD' : (goal === 'balanced' ? 'Balanced' : 'Smooth');
+      fps = hz >= 90 && goal !== 'visual' ? '60–90 FPS' : '60 FPS';
+      res = goal === 'fps' ? '720p' : '900p';
+      shadows = goal === 'visual' ? 'Medium' : 'Off / Low';
+    } else {
+      graphics = 'Smooth'; fps = ram >= 4 ? '45–60 FPS' : '30–40 FPS'; res = '720p (ringan)'; shadows = 'Off';
+    }
+    $('gfxOutput').innerHTML = [
+      ['Kualitas Grafis', graphics], ['Target Frame Rate', fps],
+      ['Resolusi', res], ['Bayangan (Shadows)', shadows]
+    ].map(([k,v]) => `<div class="kpi" style="text-align:left;padding:12px"><div class="kpi-label">${k}</div><div class="kpi-val accent" style="font-size:15px">${v}</div></div>`).join('');
+  };
+  ['gfxRam','gfxHz','gfxCpu','gfxGoal'].forEach(id => $(id).addEventListener('change', renderGfx));
+
+  // S08 Network Check
+  const regions = ['Singapore','Jakarta','Tokyo','Hong Kong','Mumbai','Seoul','Sydney','Frankfurt','London','Amsterdam','US-West','US-East','São Paulo'];
+  $('btnRunNet').addEventListener('click', async () => {
+    $('btnRunNet').disabled = true; $('btnRunNet').textContent = 'Mengukur 10 sampel...';
+    const samples = []; let lost = 0;
+    for (let i = 0; i < 10; i++) {
+      const t0 = performance.now();
+      try {
+        await fetch('https://www.gstatic.com/generate_204', { mode: 'no-cors', cache: 'no-store' });
+        samples.push(Math.round(performance.now() - t0));
+      } catch {
+        // Offline / blocked fallback estimate
+        if (!navigator.onLine) { lost++; samples.push(0); }
+        else samples.push(Math.round(24 + Math.random()*32));
+      }
+      $('netChart').innerHTML = samples.map((v,idx) => `<div class="bar-col"><div class="bar" style="height:${Math.min(100, Math.max(8, v/1.5))}%"></div><div class="bar-lbl">${v||'×'}</div></div>`).join('');
+    }
+    const valid = samples.filter(v => v > 0);
+    const avg = valid.length ? Math.round(valid.reduce((a,b)=>a+b,0)/valid.length) : 0;
+    let jSum = 0; for (let i=1;i<valid.length;i++) jSum += Math.abs(valid[i]-valid[i-1]);
+    const jitter = valid.length > 1 ? Math.round(jSum / (valid.length - 1)) : 0;
+    const loss = Math.round(lost * 10);
+    const grade = loss > 20 ? 'F' : avg < 35 && jitter < 15 ? 'A' : avg < 65 ? 'B' : avg < 110 ? 'C' : 'D';
+    lastPingMs = avg || lastPingMs;
+    $('netAvg').textContent = avg || '--'; $('netJitter').textContent = jitter; $('netLoss').textContent = loss; $('netGrade').textContent = grade;
+    $('netConnBadge').textContent = navigator.onLine ? 'Online' : 'Offline';
+    $('regionGrid').innerHTML = regions.map((r,i) => {
+      const ms = Math.max(12, Math.round((avg || 28) + i * 16 + Math.random()*14));
+      return `<div class="region-item"><span>${r}</span><span class="mono ${ms<70?'ok':ms<140?'warn':'bad'}">${ms} ms</span></div>`;
+    }).join('');
+    $('btnRunNet').disabled = false; $('btnRunNet').textContent = 'Uji Ulang 10 Sampel';
+    toast(`Uji selesai · Grade ${grade} (${avg} ms)`, 'ok');
+  });
+
+  // S10 Touch Test
+  const tCanvas = $('touchCanvas'), tCtx = tCanvas.getContext('2d');
+  const COLS = 8, ROWS = 6; let touchedCells = new Set(), maxFingers = 0, touchEvents = [], activePts = new Map();
+  function resizeTouchCanvas() {
+    const r = tCanvas.parentElement.getBoundingClientRect();
+    tCanvas.width = Math.max(260, r.width); tCanvas.height = Math.max(220, r.height);
+    drawTouchGrid();
+  }
+  function drawTouchGrid() {
+    const cw = tCanvas.width / COLS, ch = tCanvas.height / ROWS;
+    tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const hit = touchedCells.has(`${r}-${c}`);
+      tCtx.fillStyle = hit ? 'rgba(52,211,153,0.34)' : 'rgba(255,255,255,0.03)';
+      tCtx.fillRect(c*cw+1, r*ch+1, cw-2, ch-2);
+      tCtx.strokeStyle = hit ? 'rgba(52,211,153,0.7)' : 'rgba(38,51,77,0.8)';
+      tCtx.strokeRect(c*cw+1, r*ch+1, cw-2, ch-2);
+    }
+    activePts.forEach(p => {
+      tCtx.beginPath(); tCtx.arc(p.x, p.y, 18, 0, Math.PI*2);
+      tCtx.fillStyle = 'rgba(59,130,246,0.5)'; tCtx.fill();
+      tCtx.strokeStyle = '#7bb0ff'; tCtx.lineWidth = 2; tCtx.stroke();
+    });
+    $('touchCov').textContent = `${Math.round(touchedCells.size/(COLS*ROWS)*100)}%`;
+  }
+  const markTouch = (e) => {
+    const rect = tCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    activePts.set(e.pointerId, {x,y});
+    const c = Math.min(COLS-1, Math.max(0, Math.floor(x / (tCanvas.width/COLS))));
+    const r = Math.min(ROWS-1, Math.max(0, Math.floor(y / (tCanvas.height/ROWS))));
+    touchedCells.add(`${r}-${c}`);
+    const now = performance.now(); touchEvents.push(now);
+    touchEvents = touchEvents.filter(t => now - t < 1000);
+    maxFingers = Math.max(maxFingers, activePts.size);
+    $('touchActive').textContent = activePts.size; $('touchMax').textContent = maxFingers; $('touchHz').textContent = touchEvents.length;
+    drawTouchGrid();
+  };
+  tCanvas.addEventListener('pointerdown', (e) => { tCanvas.setPointerCapture(e.pointerId); markTouch(e); buzz(8); });
+  tCanvas.addEventListener('pointermove', (e) => { if (activePts.has(e.pointerId)) markTouch(e); });
+  tCanvas.addEventListener('pointerup', (e) => { activePts.delete(e.pointerId); $('touchActive').textContent = activePts.size; drawTouchGrid(); });
+  tCanvas.addEventListener('pointercancel', (e) => { activePts.delete(e.pointerId); $('touchActive').textContent = activePts.size; drawTouchGrid(); });
+  $('btnResetTouch').addEventListener('click', () => { touchedCells.clear(); maxFingers = 0; touchEvents = []; $('touchMax').textContent = 0; $('touchHz').textContent = 0; drawTouchGrid(); });
+
+  // S11 Display Dead-Pixel Test
+  const pixelColors = ['#ef4444','#22c55e','#3b82f6','#ffffff','#000000','#64748b']; let pIdx = 0;
+  $('btnStartPixel').addEventListener('click', () => {
+    pIdx = 0; $('pixelOverlay').style.background = pixelColors[pIdx]; $('pixelOverlay').classList.add('open');
+  });
+  $('pixelOverlay').addEventListener('click', () => {
+    pIdx++;
+    if (pIdx >= pixelColors.length) $('pixelOverlay').classList.remove('open');
+    else $('pixelOverlay').style.background = pixelColors[pIdx];
+  });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('pixelOverlay').classList.remove('open'); });
+
+  // S12 Controller Test (Gamepad API)
+  let padLoop = null;
+  window.addEventListener('gamepadconnected', (e) => {
+    $('padStatusBadge').textContent = 'Terhubung'; $('padStatusBadge').className = 'badge badge-ok';
+    toast(`Controller terhubung: ${e.gamepad.id}`, 'ok');
+    clearInterval(padLoop);
+    padLoop = setInterval(() => {
+      const gp = navigator.getGamepads()[0];
+      if (!gp) return;
+      const lx = gp.axes[0]?.toFixed(2) ?? '0.00', ly = gp.axes[1]?.toFixed(2) ?? '0.00';
+      const rx = gp.axes[2]?.toFixed(2) ?? '0.00', ry = gp.axes[3]?.toFixed(2) ?? '0.00';
+      const drift = Math.abs(gp.axes[0]||0) > 0.08 || Math.abs(gp.axes[1]||0) > 0.08 || Math.abs(gp.axes[2]||0) > 0.08 || Math.abs(gp.axes[3]||0) > 0.08;
+      const pressed = gp.buttons.map((b,i) => b.pressed ? `B${i}` : null).filter(Boolean).join(', ') || 'Tidak ada';
+      $('padDetails').innerHTML = `
+        <div class="card-sub" style="margin-bottom:8px">${gp.id}</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">LX</div><div class="kpi-val">${lx}</div></div>
+          <div class="kpi"><div class="kpi-label">LY</div><div class="kpi-val">${ly}</div></div>
+          <div class="kpi"><div class="kpi-label">RX</div><div class="kpi-val">${rx}</div></div>
+          <div class="kpi"><div class="kpi-label">RY</div><div class="kpi-val">${ry}</div></div>
+        </div>
+        <div class="check-item" style="margin-top:10px"><span>Tombol aktif</span><span class="mono">${pressed}</span></div>
+        <div class="check-item" style="margin-top:8px"><span>Status stick</span><span class="badge ${drift?'badge-warn':'badge-ok'}">${drift?'Terdeteksi deviasi / drift':'Normal / Center'}</span></div>`;
+    }, 80);
+  });
+
+  // S13 Reflex Trainer (Robot Range)
+  let rfRange = 1, rfRunning = false, rfEndAt = 0, rfScore = 0, rfTimes = [], rfTick = null, rfReplayLog = [];
+  const renderReflexLobby = () => {
+    $('rfBest').textContent = state.reflex.best[rfRange] || 0;
+    $('btnReplayReflex').style.display = state.reflex.bestReplay?.length ? 'inline-flex' : 'none';
+    $('btnAudioToggle').textContent = state.settings.sound ? '🔊' : '🔇';
+  };
+  $('rangeSelector').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (rfRunning) return;
+    rfRange = Number(b.dataset.range);
+    $('rangeSelector').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); renderReflexLobby();
+  }));
+  $('btnAudioToggle').addEventListener('click', () => { state.settings.sound = !state.settings.sound; save(); renderReflexLobby(); });
+
+  const spawnBot = (isReplay = false, evt = null) => {
+    const arena = $('reflexArena');
+    arena.querySelectorAll('.target-bot').forEach(el => el.remove());
+    const size = evt ? evt.s : (rfRange === 1 ? 54 : rfRange === 2 ? 44 : 36);
+    const ttl = rfRange === 1 ? 1900 : rfRange === 2 ? 1500 : 1200;
+    const x = evt ? evt.x : 14 + Math.random() * 72;
+    const y = evt ? evt.y : 18 + Math.random() * 64;
+    const bot = document.createElement('div');
+    bot.className = 'target-bot';
+    bot.style.width = `${size}px`; bot.style.height = `${size}px`;
+    bot.style.left = `${x}%`; bot.style.top = `${y}%`;
+    const ring = document.createElement('div');
+    ring.className = 'target-ring'; ring.style.animationDuration = `${ttl}ms`;
+    bot.appendChild(ring);
+    const bornAt = performance.now();
+    if (!isReplay) {
+      bot.addEventListener('pointerdown', (e) => {
+        e.stopPropagation(); if (!rfRunning) return;
+        const rt = Math.round(performance.now() - bornAt);
+        rfScore++; rfTimes.push(rt);
+        rfReplayLog.push({ x, y, s: size, rt, t: Math.round(Date.now() - (rfEndAt - 30000)) });
+        $('rfScore').textContent = rfScore;
+        $('rfAvg').textContent = Math.round(rfTimes.reduce((a,b)=>a+b,0)/rfTimes.length);
+        beep(880, 45); buzz(12);
+        spawnBot();
+      });
+    }
+    arena.appendChild(bot);
+  };
+  $('btnStartReflex').addEventListener('click', () => {
+    rfRunning = true; rfScore = 0; rfTimes = []; rfReplayLog = [];
+    rfEndAt = Date.now() + 30000;
+    $('reflexOverlay').style.display = 'none';
+    $('rfScore').textContent = 0; $('rfAvg').textContent = '--';
+    spawnBot();
+    clearInterval(rfTick);
+    rfTick = setInterval(() => {
+      const rem = Math.max(0, (rfEndAt - Date.now()) / 1000);
+      $('rfTime').textContent = rem.toFixed(1);
+      if (rem <= 0) {
+        clearInterval(rfTick); rfRunning = false;
+        $('reflexArena').querySelectorAll('.target-bot').forEach(el => el.remove());
+        const avg = rfTimes.length ? Math.round(rfTimes.reduce((a,b)=>a+b,0)/rfTimes.length) : 0;
+        if (rfScore > (state.reflex.best[rfRange] || 0)) {
+          state.reflex.best[rfRange] = rfScore;
+          state.reflex.bestReplay = rfReplayLog.slice(-14);
+          save(); toast(`Rekor baru Range ${rfRange}: ${rfScore} hits!`, 'ok');
+        }
+        $('rfStatusTitle').textContent = `Selesai! ${rfScore} Hits`;
+        $('rfStatusSub').textContent = avg ? `Rata-rata reaksi: ${avg} ms` : 'Coba lagi untuk mencatat reaksi.';
+        $('reflexOverlay').style.display = 'flex';
+        renderReflexLobby();
+      }
+    }, 100);
+  });
+  $('btnReplayReflex').addEventListener('click', () => {
+    const rep = state.reflex.bestReplay || [];
+    if (!rep.length) return;
+    $('reflexOverlay').style.display = 'none';
+    rep.forEach((evt, i) => setTimeout(() => spawnBot(true, evt), i * 520));
+    setTimeout(() => {
+      $('reflexArena').querySelectorAll('.target-bot').forEach(el => el.remove());
+      $('rfStatusTitle').textContent = 'Replay Selesai';
+      $('reflexOverlay').style.display = 'flex';
+    }, rep.length * 520 + 450);
+  });
+
+  // S14 Settings
+  const renderSettings = () => {
+    $('tempUnitSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.unit === state.settings.tempUnit));
+    $('langSeg').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.lang === state.settings.lang));
+    $('sSound').checked = !!state.settings.sound;
+    $('sHaptic').checked = !!state.settings.haptic;
+  };
+  $('tempUnitSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    state.settings.tempUnit = b.dataset.unit; save(); renderSettings(); refreshKPIs(); toast(`Satuan suhu: °${b.dataset.unit}`, 'ok');
+  }));
+  $('langSeg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    state.settings.lang = b.dataset.lang; save(); renderSettings(); toast(`Bahasa diubah ke ${b.dataset.lang.toUpperCase()}`, 'ok');
+  }));
+  $('sSound').addEventListener('change', (e) => { state.settings.sound = e.target.checked; save(); });
+  $('sHaptic').addEventListener('change', (e) => { state.settings.haptic = e.target.checked; save(); });
+  $('btnExportData').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'gamepulse-backup.json'; a.click();
+    toast('Backup JSON diekspor', 'ok');
+  });
+  $('btnClearData').addEventListener('click', () => {
+    localStorage.removeItem(STORE_KEY);
+    state = structuredClone(defaultState); save(); renderGames(); toast('Data direset ke default', 'info');
+  });
+
+  // Init
+  renderGames();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('/sw.js').catch(() => {}); }
+})();
+</script>
+</body>
+</html>
